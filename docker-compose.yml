@@ -1,0 +1,241 @@
+# docker-compose.yml — Framework Wazuh + XGBoost IIoT
+# Arquitectura de contenedores: wazuh.indexer, wazuh.manager,
+# wazuh.dashboard y xgboost-xai (este último, app.py + app_rt.py)
+#
+# IMPORTANTE: Antes del primer despliegue, verificar las variables de entorno
+# marcadas con "# VERSIÓN PENDIENTE DE VERIFICAR" contra la plantilla oficial:
+# https://github.com/wazuh/wazuh-docker/tree/v4.9.2/single-node/docker-compose.yml
+#
+# CRÍTICO: iiot-simulator NO es un servicio Docker. Corre como proceso Python
+# en el host, fuera de este stack (ver iiot_simulator.py).
+#
+# DECISIÓN DE DISEÑO: Los certificados TLS se montan en /certs/ como
+# directorio unificado. La plantilla oficial de Wazuh 4.9.2 monta
+# certificados individuales en rutas específicas de cada servicio
+# (p.ej. /usr/share/wazuh-indexer/certs/ para el indexer).
+# Al usar /certs/ unificado, todas las rutas de certificados en las variables
+# de entorno usan el prefijo absoluto /certs/ en lugar de rutas relativas
+# del template oficial.
+
+services:
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # wazuh.indexer — OpenSearch backend
+  # RAM máx: 4 GB | vCPU máx: 1.5
+  # ──────────────────────────────────────────────────────────────────────────
+  wazuh.indexer:
+    build:
+      context: .
+      dockerfile: Dockerfile.indexer
+    container_name: wazuh.indexer
+    hostname: wazuh.indexer
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+          cpus: "1.5"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - "9200:9200"
+    environment:
+      OPENSEARCH_JAVA_OPTS: "-Xms2g -Xmx2g"
+      # Sin variables plugins.security.* — las maneja el opensearch.yml interno
+    volumes:
+      # Rutas EXACTAS que espera el contenedor (con los nombres que lee su opensearch.yml)
+      # Rutas que lee opensearch.yml interno (hardcodeadas)
+      - ./config/wazuh_indexer_ssl_certs/root-ca.pem:/etc/wazuh-indexer/certs/root-ca.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.indexer-key.pem:/etc/wazuh-indexer/certs/indexer-key.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.indexer.pem:/etc/wazuh-indexer/certs/indexer.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/admin.pem:/etc/wazuh-indexer/certs/admin.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/admin-key.pem:/etc/wazuh-indexer/certs/admin-key.pem:ro
+      # Rutas que usa el entrypoint.sh para securityadmin (OPENSEARCH_PATH_CONF/certs/)
+      - ./config/wazuh_indexer_ssl_certs/admin.pem:/usr/share/wazuh-indexer/certs/admin.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/admin-key.pem:/usr/share/wazuh-indexer/certs/admin-key.pem:ro
+      - wazuh-indexer-data:/var/lib/wazuh-indexer
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk https://localhost:9200 -o /dev/null && echo ok"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    networks:
+      - wazuh-network
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # wazuh.manager — Wazuh Manager + Filebeat
+  # RAM máx: 2 GB | vCPU máx: 1.0
+  # ──────────────────────────────────────────────────────────────────────────
+  wazuh.manager:
+    build:
+      context: .
+      dockerfile: Dockerfile.manager
+    container_name: wazuh.manager
+    hostname: wazuh.manager
+    restart: unless-stopped
+    depends_on:
+      wazuh.indexer:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+          cpus: "1.0"
+    ports:
+      # NOTA: xgboost-xai conecta a wazuh.manager:1520 (syslog TCP, ver
+      # WAZUH_SYSLOG_PORT más abajo) por la red interna; 1520 también se
+      # expone al host para eval/benchmark_latency.py / pruebas manuales.
+      # 1514 es el puerto remoto por defecto de Wazuh para agentes nativos
+      # (no usado por xgboost-xai) y no se expone al host.
+      - "55000:55000"
+      - "1520:1520"
+    environment:
+      # Credenciales leídas desde variables de entorno del host (o valor por
+      # defecto si no están definidas)
+      WAZUH_API_USER: ${WAZUH_API_USER:-wazuh-admin}
+      WAZUH_API_PASS: ${WAZUH_API_PASS:-Wazuh.Admin.2024!}
+      # ADVERTENCIA DE SEGURIDAD: cambiar WAZUH_API_PASS tras el primer inicio.
+      # La contraseña por defecto puede ser rechazada por la imagen 4.9.2.
+      # ── VERSIÓN PENDIENTE DE VERIFICAR ───────────────────────────────────
+      INDEXER_URL: "https://wazuh.indexer:9200"
+      INDEXER_USERNAME: ${OPENSEARCH_USER:-admin}
+      INDEXER_PASSWORD: ${OPENSEARCH_PASS:-Wazuh.Indexer.2024!}
+      FILEBEAT_SSL_VERIFICATION_MODE: "full"
+      SSL_CERTIFICATE_AUTHORITIES: "/certs/root-ca.pem"
+      SSL_CERTIFICATE: "/certs/wazuh.manager.pem"
+      SSL_KEY: "/certs/wazuh.manager-key.pem"
+      API_USERNAME: ${WAZUH_API_USER:-wazuh}
+      API_PASSWORD: ${WAZUH_API_PASS:-wazuh}
+    volumes:
+      - ./config/wazuh_indexer_ssl_certs/root-ca.pem:/certs/root-ca.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.manager.pem:/certs/wazuh.manager.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.manager-key.pem:/certs/wazuh.manager-key.pem:ro
+      - ./ossec.conf:/wazuh-config-mount/etc/ossec.conf
+      - ./rules:/wazuh-config-mount/etc/rules
+      - ./decoders:/wazuh-config-mount/etc/decoders
+      - wazuh-manager-data:/var/ossec/data 
+    healthcheck:
+      # CRÍTICO: TCP en 1514 verificado con bash /dev/tcp (nc puede no estar
+      # disponible en la imagen oficial).
+      # 1514 es el puerto remoto por defecto de Wazuh (no el 1520 de
+      # syslog xgboost-xai); se usa solo como señal de "manager arriba".
+      test: ["CMD-SHELL", "bash -c 'curl -sk https://localhost:55000 -o /dev/null && echo > /dev/tcp/localhost/1514'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    networks:
+      - wazuh-network
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # wazuh.dashboard — Wazuh Dashboard
+  # RAM máx: 1 GB | vCPU máx: 0.5
+  # Acceder en: https://localhost:5601  (puerto interno 443 → host 5601)
+  # ──────────────────────────────────────────────────────────────────────────
+  wazuh.dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    container_name: wazuh.dashboard
+    hostname: wazuh.dashboard
+    restart: unless-stopped
+    depends_on:
+      wazuh.indexer:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: "0.5"
+    ports:
+      # Puerto interno del contenedor: 443
+      # Puerto expuesto en el host: 5601
+      - "5601:443"
+    environment:
+      # Credenciales leídas desde variables de entorno del host (o valor por
+      # defecto si no están definidas)
+      INDEXER_USERNAME: ${OPENSEARCH_USER:-admin}
+      INDEXER_PASSWORD: ${OPENSEARCH_PASS:-Wazuh.Indexer.2024!}
+      # ── VERSIÓN PENDIENTE DE VERIFICAR ───────────────────────────────────
+      WAZUH_API_URL: "https://wazuh.manager"
+      API_USERNAME: ${WAZUH_API_USER:-wazuh}
+      API_PASSWORD: ${WAZUH_API_PASS:-wazuh}
+      DASHBOARD_USERNAME: "kibanaserver"
+      DASHBOARD_PASSWORD: "kibanaserver"
+      SSL_CERTIFICATE: "/certs/wazuh.dashboard.pem"
+      SSL_KEY: "/certs/wazuh.dashboard-key.pem"
+      INDEXER_URL: "https://wazuh.indexer:9200"
+    volumes:
+      - ./config/wazuh_indexer_ssl_certs/wazuh.dashboard.pem:/etc/wazuh-dashboard/certs/dashboard.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.dashboard-key.pem:/etc/wazuh-dashboard/certs/dashboard-key.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/root-ca.pem:/etc/wazuh-dashboard/certs/root-ca.pem:ro
+      - ./opensearch_dashboards.yml:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml:ro 
+    networks:
+      - wazuh-network
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # xgboost-xai — API Flask + XGBoost + SHAP
+  # RAM máx: 3 GB | vCPU máx: 1.5
+  # ──────────────────────────────────────────────────────────────────────────
+  xgboost-xai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: xgboost-xai
+    hostname: xgboost-xai
+    restart: unless-stopped
+    depends_on:
+      wazuh.manager:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 3g
+          cpus: "1.5"
+    ports:
+      - "5000:5000"
+    environment:
+      # Variables de entorno del servicio xgboost-xai (app.py/app_rt.py)
+      WAZUH_MANAGER_HOST: "wazuh.manager"
+      WAZUH_SYSLOG_PORT: "1520"
+      MODEL_PATH: "/app/models"
+      PORT: "5000"
+      LOG_LEVEL: "INFO"
+      BINARY_THRESHOLD: "0.5"
+      # CRITICAL_THRESHOLD (regla Wazuh 100002, nivel 15): 0.80, justificado
+      # en app.py / rules/xgboost_rules.xml (techo real del modelo ≈0.811;
+      # precisión empírica ≈99.98% en este umbral).
+      CRITICAL_THRESHOLD: "0.80"
+      OPENSEARCH_USER: ${OPENSEARCH_USER:-admin}
+      OPENSEARCH_PASS: ${OPENSEARCH_PASS:-admin}
+    volumes:
+      - ./models:/app/models:ro
+      - ./data:/app/data:ro
+      # CRÍTICO: :ro — xgboost-xai NO escribe en este directorio.
+      # Solo iiot-simulator (proceso host) escribe ./logs/sent_timestamps.csv
+      - ./logs:/app/logs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - wazuh-network
+
+# ────────────────────────────────────────────────────────────────────────────
+# Red compartida entre todos los servicios del stack
+# ────────────────────────────────────────────────────────────────────────────
+networks:
+  wazuh-network:
+    driver: bridge
+    name: wazuh-network
+volumes:
+  wazuh-indexer-data:
+  wazuh-manager-data:

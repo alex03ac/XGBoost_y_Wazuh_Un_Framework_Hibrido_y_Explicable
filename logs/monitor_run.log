@@ -1,0 +1,3 @@
+Muestreando cada 2.0s -> ./logs/resource_samples.csv (Ctrl+C para detener)
+
+resource_samples.csv cerrado: ./logs/resource_samples.csv

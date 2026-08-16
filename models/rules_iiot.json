@@ -1,0 +1,39 @@
+{
+  "random_state": 42,
+  "test_size": 0.3,
+  "min_precision": 0.85,
+  "min_recall": 0.01,
+  "n_train": 574583,
+  "rules": [
+    {
+      "name": "byte_rate_le",
+      "feature": "byte_rate",
+      "operator": "<=",
+      "precision_train": 0.855217,
+      "recall_train": 0.127733,
+      "support_train": 41759,
+      "threshold": 176.649913,
+      "percentile_level": 10.0
+    },
+    {
+      "name": "paket_rate_le",
+      "feature": "paket_rate",
+      "operator": "<=",
+      "precision_train": 0.858993,
+      "recall_train": 0.153956,
+      "support_train": 50111,
+      "threshold": 0.95626,
+      "percentile_level": 12.0
+    },
+    {
+      "name": "total_packet_le",
+      "feature": "total_packet",
+      "operator": "<=",
+      "precision_train": 0.913374,
+      "recall_train": 0.162236,
+      "support_train": 49662,
+      "threshold": 1.0,
+      "percentile_level": 0.5
+    }
+  ]
+}

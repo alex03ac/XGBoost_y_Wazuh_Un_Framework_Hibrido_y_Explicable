@@ -1,0 +1,10 @@
+04/06/2026 12:13:00 INFO: Verbose logging redirected to /mnt/c/Users/ACHALMA/Music/PROY/wazuh-certificates-tool.log
+04/06/2026 12:13:00 INFO: Generating the root certificate.
+04/06/2026 12:13:01 INFO: Generating Admin certificates.
+04/06/2026 12:13:01 INFO: Admin certificates created.
+04/06/2026 12:13:01 INFO: Generating Wazuh indexer certificates.
+04/06/2026 12:13:02 INFO: Wazuh indexer certificates created.
+04/06/2026 12:13:02 INFO: Generating Filebeat certificates.
+04/06/2026 12:13:02 INFO: Wazuh Filebeat certificates created.
+04/06/2026 12:13:02 INFO: Generating Wazuh dashboard certificates.
+04/06/2026 12:13:02 INFO: Wazuh dashboard certificates created.

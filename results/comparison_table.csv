@@ -1,0 +1,9 @@
+Métrica,Modo_A_WazuhPuro,Modo_B_Híbrido,Diferencia_pct
+FPR,N/A,0.051811,N/A
+FNR,N/A,0.067406,N/A
+MTTD_mediana_s,N/A,0.061000,N/A
+CPU_avg_pct,N/A,3.410000,N/A
+RAM_avg_mb,N/A,4055.430000,N/A
+Alertas_totales,N/A,2402,N/A
+Alertas_criticas_nivel15,N/A,1810,N/A
+Flujos_no_detectados,N/A,164,N/A

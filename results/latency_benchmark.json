@@ -1,0 +1,20 @@
+{
+  "csv": "data/X-IIoTID_live5000.csv",
+  "endpoint": "http://localhost:5000/predict",
+  "attack": {
+    "n": 150,
+    "mean_ms": 56.28,
+    "p50_ms": 54.82,
+    "p95_ms": 65.16,
+    "p99_ms": 80.19,
+    "max_ms": 83.88
+  },
+  "benign": {
+    "n": 150,
+    "mean_ms": 21.92,
+    "p50_ms": 20.69,
+    "p95_ms": 25.82,
+    "p99_ms": 54.77,
+    "max_ms": 68.16
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "window": {
+    "start": "2026-06-29T06:40:00Z",
+    "end": "2026-06-29T06:50:00Z"
+  },
+  "resource_efficiency": {},
+  "category_breakdown": {
+    "total_ataques": 2433,
+    "total_fn": 164,
+    "por_categoria": [
+      {
+        "class2": "C&C",
+        "total": 21,
+        "detectados": 8,
+        "FN": 13,
+        "recall": 0.381,
+        "fnr": 0.619
+      },
+      {
+        "class2": "Lateral _movement",
+        "total": 195,
+        "detectados": 154,
+        "FN": 41,
+        "recall": 0.7897,
+        "fnr": 0.2103
+      },
+      {
+        "class2": "Exfiltration",
+        "total": 125,
+        "detectados": 105,
+        "FN": 20,
+        "recall": 0.84,
+        "fnr": 0.16
+      },
+      {
+        "class2": "Reconnaissance",
+        "total": 754,
+        "detectados": 667,
+        "FN": 87,
+        "recall": 0.8846,
+        "fnr": 0.1154
+      },
+      {
+        "class2": "Exploitation",
+        "total": 11,
+        "detectados": 10,
+        "FN": 1,
+        "recall": 0.9091,
+        "fnr": 0.0909
+      },
+      {
+        "class2": "Tampering",
+        "total": 28,
+        "detectados": 27,
+        "FN": 1,
+        "recall": 0.9643,
+        "fnr": 0.0357
+      },
+      {
+        "class2": "Weaponization",
+        "total": 402,
+        "detectados": 401,
+        "FN": 1,
+        "recall": 0.9975,
+        "fnr": 0.0025
+      },
+      {
+        "class2": "RDOS",
+        "total": 892,
+        "detectados": 892,
+        "FN": 0,
+        "recall": 1.0,
+        "fnr": 0.0
+      },
+      {
+        "class2": "crypto-ransomware",
+        "total": 5,
+        "detectados": 5,
+        "FN": 0,
+        "recall": 1.0,
+        "fnr": 0.0
+      }
+    ]
+  },
+  "network_reliability": {
+    "alertas_ataque": 2402,
+    "syslog_sent_true": 2402,
+    "syslog_sent_false": 0,
+    "syslog_fallido": 0,
+    "alertas_criticas": 1810,
+    "errores_pipeline": 0,
+    "perdida_pct": 0.0
+  },
+  "model_footprint": {
+    "xgboost_binary.json": {
+      "size_kb": 371.4
+    },
+    "xgboost_multiclass.json": {
+      "size_kb": 1878.4
+    },
+    "container_runtime": {
+      "cpu_pct_now": "0.05%",
+      "mem_usage_now": "314.5MiB / 3GiB"
+    }
+  }
+}

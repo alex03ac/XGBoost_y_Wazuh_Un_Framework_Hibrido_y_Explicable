@@ -1,0 +1,86 @@
+<!-- rules/xgboost_rules.xml — Reglas Wazuh para alertas de xgboost-xai
+
+     Montado en el contenedor como:
+       ./rules:/var/ossec/etc/rules :ro
+     Cargado por ossec.conf mediante:
+       <ruleset><rule_dir>etc/rules</rule_dir></ruleset>
+
+     Dependencias:
+       - xgboost_decoder.xml: define el decoder "xgboost-xai-json"
+         que extrae los campos JSON al namespace data.*
+       - probability_binary debe ser STRING (str(round(float(prob), 6)) en
+         app.py) para que la regla PCRE2 (rule 100001) funcione
+         correctamente.
+
+     IDs de reglas:
+       100001 — level 12: ataque detectado (cualquier probabilidad)
+       100002 — level 15: ataque CRÍTICO (severity == "critical"). Es hijo
+                de 100001: un mismo evento crítico genera un único alert
+                (rule.id=100002, la regla más específica), no dos.
+       100003 — level  5: flujo SOSPECHOSO (event_type="suspicious").
+                prob_binary ∈ [SUSPECT_THRESHOLD=0.30, BINARY_THRESHOLD=0.50).
+                Incluye attack_category y shap_explanation del clasificador
+                multiclase (categoría estimada, no confirmada). Trigger para 100004.
+       100004 — level 13: C&C beaconing confirmado por correlación temporal.
+                Se activa cuando la misma IP origina ≥5 eventos sospechosos
+                (rule 100003) en 1 hora. Requiere src_ip en el payload.
+                Escala de severidad: level 13 (entre ataque normal=12 y
+                crítico=15) porque la evidencia es correlacional, no directa.
+
+     CRITICAL_THRESHOLD (app.py, default 0.80): el modelo binario nunca
+     supera prob≈0.811 en el dataset de evaluación, por lo que 0.95 es
+     inalcanzable. 0.80 corresponde al tramo de máxima confianza alcanzable
+     (precisión empírica ≈99.98%). Si se cambia CRITICAL_THRESHOLD en
+     app.py/.env, actualizar también el valor hardcodeado en la
+     <description> de la regla 100002 más abajo.
+
+     Consultas OpenSearch en evaluate.py usan:
+       {"terms": {"rule.id": ["100001","100002","100003","100004"]}}
+-->
+
+<group name="xgboost-xai,iiot,">
+
+  <rule id="100001" level="12">
+    <decoded_as>xgboost-xai</decoded_as>
+    <match>"prediction": "attack"</match>
+    <description>XGBoost-xAI: Ataque detectado - Categoría: $(attack_category)</description>
+    <group>iiot_attack,xai_explained,</group>
+  </rule>
+
+  <rule id="100002" level="15">
+    <if_sid>100001</if_sid>
+    <match>"severity": "critical"</match>
+    <description>XGBoost-xAI: Ataque CRÍTICO (prob >= 0.80) - $(attack_category)</description>
+    <group>iiot_attack,iiot_attack_critical,</group>
+  </rule>
+
+  <!-- ── Correlación temporal de ataques persistentes (reglas 100003 + 100004) ──
+       XGBoost se entrena flujo a flujo sobre features estáticas sin contexto
+       temporal. Las categorías C&C, Lateral movement y Exfiltration operan
+       mediante conexiones de muy bajo volumen que individualmente no superan
+       BINARY_THRESHOLD. app.py reenvía estos flujos "sospechosos" al Manager;
+       Wazuh correlaciona la frecuencia por IP fuente con ventana de 1 hora.
+
+       Flujos en [SUSPECT_THRESHOLD=0.30, BINARY_THRESHOLD=0.50):
+         - C&C: beacons periódicos al servidor de mando → misma src_ip, N veces
+         - Lateral movement: exploración iterativa de hosts → misma src_ip
+         - Exfiltration: transferencias acumuladas → misma src_ip origen
+       Los tres patrones comparten el mismo indicador: la misma IP comprometida
+       genera múltiples conexiones sospechosas en poco tiempo.
+  -->
+
+  <rule id="100003" level="5">
+    <decoded_as>xgboost-xai</decoded_as>
+    <match>"event_type": "suspicious"</match>
+    <description>XGBoost-xAI: Flujo sospechoso - Categoría estimada: $(attack_category) - src_ip: $(src_ip)</description>
+    <group>iiot_suspect,xai_explained,</group>
+  </rule>
+
+  <rule id="100004" level="13" frequency="5" timeframe="3600">
+    <if_matched_sid>100003</if_matched_sid>
+    <same_field>src_ip</same_field>
+    <description>XGBoost-xAI: Ataque persistente confirmado por correlación temporal — $(frequency) flujos sospechosos de $(src_ip) en 1 hora</description>
+    <group>iiot_attack,iiot_persistent,xai_explained,</group>
+  </rule>
+
+</group>

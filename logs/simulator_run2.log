@@ -1,0 +1,20 @@
+2026-06-11 02:30:58 [INFO] feature_columns.pkl cargado: 59 features
+2026-06-11 02:30:58 [INFO] Cargando ./data/X-IIoTID_live5000.csv ...
+2026-06-11 02:30:58 [INFO] Dataset cargado: 5,000 filas | normalize_columns() aplicado
+2026-06-11 02:30:58 [INFO] Configuración: rate=20 flujos/s | endpoint=http://localhost:5000/predict | filas=5,000
+2026-06-11 02:32:46 [INFO] Progreso: 1,000 filas | OK: 1,000 | Errores: 0 | Tasa: 50 flujos/s | Lat.media: 82.9ms | Throughput: 9.3/s
+2026-06-11 02:33:24 [INFO] KeyboardInterrupt recibido — finalizando simulación...
+2026-06-11 02:33:24 [INFO] sent_timestamps.csv cerrado: ./logs/sent_timestamps.csv
+
+============================================================
+  RESUMEN SIMULACIÓN
+============================================================
+  Filas procesadas  : 1,284
+  Enviadas OK       : 1,284
+  Errores           : 0
+  Tasa promedio     : 8.79 flujos/s
+  Latencia media    : 85.1 ms
+  Tiempo total      : 146.0 s
+  Tasa final        : 50 flujos/s
+  Timestamps CSV    : ./logs/sent_timestamps.csv
+============================================================

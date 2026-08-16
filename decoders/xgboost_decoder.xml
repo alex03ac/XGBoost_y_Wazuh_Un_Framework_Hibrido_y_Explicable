@@ -1,0 +1,16 @@
+<!-- decoders/xgboost_decoder.xml — Decoder Wazuh para alertas de xgboost-xai
+
+     El predecoder de syslog de Wazuh extrae "xgboost-xai" como program_name
+     (consumiendo el "tag: " del mensaje), por lo que el remanente que llega
+     al decoder es el JSON puro. Por eso se usa <program_name> para
+     seleccionar el decoder y un decoder hijo con offset="after_parent" para
+     el JSON.
+-->
+<decoder name="xgboost-xai">
+  <program_name>^xgboost-xai$</program_name>
+</decoder>
+
+<decoder name="xgboost-xai-json">
+  <parent>xgboost-xai</parent>
+  <plugin_decoder offset="after_parent">JSON_Decoder</plugin_decoder>
+</decoder>

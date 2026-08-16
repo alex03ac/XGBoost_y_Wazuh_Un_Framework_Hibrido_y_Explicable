@@ -1,0 +1,35 @@
+FROM wazuh/wazuh-indexer:4.9.2
+
+USER root
+
+# Fix 1: Java Security Policy — permitir lectura de certs
+RUN sed -i 's|permission java.io.FilePermission "/proc/sys/net/core/somaxconn","read";|permission java.io.FilePermission "/proc/sys/net/core/somaxconn","read";\n  permission java.io.FilePermission "/etc/wazuh-indexer/certs/-","read";|' \
+    /usr/share/wazuh-indexer/plugins/opensearch-security/plugin-security.policy
+
+# Fix 2: Agregar FilePermission en la policy que carga la JVM
+RUN echo '' >> /usr/share/wazuh-indexer/opensearch-performance-analyzer/opensearch_security.policy && \
+    echo 'grant {' >> /usr/share/wazuh-indexer/opensearch-performance-analyzer/opensearch_security.policy && \
+    echo '  permission java.io.FilePermission "/etc/wazuh-indexer/certs/-", "read";' >> /usr/share/wazuh-indexer/opensearch-performance-analyzer/opensearch_security.policy && \
+    echo '  permission java.io.FilePermission "<<ALL FILES>>", "read";' >> /usr/share/wazuh-indexer/opensearch-performance-analyzer/opensearch_security.policy && \
+    echo '};' >> /usr/share/wazuh-indexer/opensearch-performance-analyzer/opensearch_security.policy
+
+# Fix 3: kibanaserver — reserved:false y hash correcto
+RUN python3 -c "
+import re
+path = '/usr/share/wazuh-indexer/opensearch-security/internal_users.yml'
+with open(path) as f:
+    content = f.read()
+# Quitar reserved:true de todos los usuarios
+content = content.replace('  reserved: true\n', '  reserved: false\n')
+# Reemplazar hash de kibanaserver
+content = re.sub(
+    r'(kibanaserver:\n  hash: )\"[^\"]+\"',
+    r'\1\"\$2y\$12\$loCv9NN0xpZ1/qavBzgGZeWkiX9/SFYHiKt.WlydKu18mK9L8YaTy\"',
+    content
+)
+with open(path, 'w') as f:
+    f.write(content)
+print('Done')
+"
+
+USER 1000

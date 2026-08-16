@@ -1,0 +1,22 @@
+{
+  "csv": "./data/X-IIoTID_live5000.csv",
+  "n_reps": 50,
+  "predicted_class_id": 1,
+  "predict_proba_binario": {
+    "mean_ms": 15.31,
+    "p50_ms": 13.7,
+    "p95_ms": 22.31
+  },
+  "predict_proba_multiclase": {
+    "mean_ms": 13.88,
+    "p50_ms": 12.83,
+    "p95_ms": 17.7
+  },
+  "shap_values_multiclase": {
+    "mean_ms": 17.35,
+    "p50_ms": 15.65,
+    "p95_ms": 25.53
+  },
+  "total_ml_ms": 46.54,
+  "shap_pct_of_ml_total": 37.3
+}

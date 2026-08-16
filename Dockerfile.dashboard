@@ -1,0 +1,10 @@
+FROM wazuh/wazuh-dashboard:4.9.2
+
+USER root
+
+# Crear directorio para keystore con permisos correctos
+RUN mkdir -p /etc/wazuh-dashboard && \
+    chown -R 1000:1000 /etc/wazuh-dashboard && \
+    chmod 750 /etc/wazuh-dashboard
+
+USER 1000

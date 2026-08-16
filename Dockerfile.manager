@@ -1,0 +1,8 @@
+FROM wazuh/wazuh-manager:4.9.2
+
+USER root
+
+# ar.conf no existe en data_tmp pero wazuh-analysisd lo requiere
+RUN touch /var/ossec/data_tmp/permanent/var/ossec/etc/shared/ar.conf && \
+    chown root:wazuh /var/ossec/data_tmp/permanent/var/ossec/etc/shared/ar.conf && \
+    chmod 640 /var/ossec/data_tmp/permanent/var/ossec/etc/shared/ar.conf

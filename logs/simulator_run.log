@@ -1,0 +1,23 @@
+2026-06-11 03:10:05 [INFO] feature_columns.pkl cargado: 59 features
+2026-06-11 03:10:05 [INFO] Cargando ./data/X-IIoTID_live5000.csv ...
+2026-06-11 03:10:05 [INFO] Dataset cargado: 5,000 filas | normalize_columns() aplicado
+2026-06-11 03:10:05 [INFO] Configuración: rate=20 flujos/s | endpoint=http://localhost:5000/predict | filas=5,000
+2026-06-11 03:11:05 [INFO] Progreso: 1,000 filas | OK: 1,000 | Errores: 0 | Tasa: 50 flujos/s | Lat.media: 39.5ms | Throughput: 16.6/s
+2026-06-11 03:12:08 [INFO] Progreso: 2,000 filas | OK: 2,000 | Errores: 0 | Tasa: 50 flujos/s | Lat.media: 40.5ms | Throughput: 16.3/s
+2026-06-11 03:13:13 [INFO] Progreso: 3,000 filas | OK: 3,000 | Errores: 0 | Tasa: 50 flujos/s | Lat.media: 42.0ms | Throughput: 15.9/s
+2026-06-11 03:14:16 [INFO] Progreso: 4,000 filas | OK: 4,000 | Errores: 0 | Tasa: 50 flujos/s | Lat.media: 42.0ms | Throughput: 15.9/s
+2026-06-11 03:15:22 [INFO] Progreso: 5,000 filas | OK: 5,000 | Errores: 0 | Tasa: 50 flujos/s | Lat.media: 42.6ms | Throughput: 15.8/s
+2026-06-11 03:15:22 [INFO] sent_timestamps.csv cerrado: ./logs/sent_timestamps.csv
+
+============================================================
+  RESUMEN SIMULACIÓN
+============================================================
+  Filas procesadas  : 5,000
+  Enviadas OK       : 5,000
+  Errores           : 0
+  Tasa promedio     : 15.76 flujos/s
+  Latencia media    : 42.6 ms
+  Tiempo total      : 317.3 s
+  Tasa final        : 50 flujos/s
+  Timestamps CSV    : ./logs/sent_timestamps.csv
+============================================================
